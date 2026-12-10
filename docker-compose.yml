@@ -1,0 +1,37 @@
+services:
+  halo:
+    image: registry.fit2cloud.com/halo/halo:2
+    container_name: halo
+    restart: always
+    depends_on:
+      halodb:
+        condition: service_healthy
+    networks:
+      - halo_network
+    volumes:
+      - ./data/halo2:/root/.halo2
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      - JVM_OPTS=-Xmx512m -Xms256m
+
+  halodb:
+    image: postgres:15
+    container_name: halodb
+    restart: always
+    networks:
+      - halo_network
+    volumes:
+      - ./data/db:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=halo
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=halo
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "halo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  halo_network:
