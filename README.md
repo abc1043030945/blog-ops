@@ -48,12 +48,14 @@ Nginx 负责 TLS 终止和 HTTP→HTTPS 跳转，证书由 certbot 签发，syst
 
 ## 从零重建
 
-1. 装 Docker（走官方 apt 源，不用 `curl | sh`）
-2. `cp .env.example .env`，把 `POSTGRES_PASSWORD` 改成自己的密码。`.env` 已被 `.gitignore` 排除，不会进版本库
-3. `docker compose up -d`
-4. 装 Nginx，删默认站点，放 `blog.conf`，改 `server_name` 为你的域名
-5. `certbot --nginx -d 你的域名 -d www.你的域名`
-6. `certbot renew --dry-run` 验证续期
+完整的五个脚本在 [`setup/`](./setup)，带参数说明和踩坑提示。简版顺序：
+
+1. `bash setup/01-base.sh` — 更新系统、设时区、建 `deploy` 用户、装基础工具
+2. `bash setup/02-docker.sh` — 从官方 apt 源装 Docker 和 Compose
+3. `bash setup/03-nginx.sh` — 装 Nginx、删默认站点、配反代（先只有 HTTP）
+4. `bash setup/04-security.sh` — 配 fail2ban 白名单、ufw 放行、SSH 禁 root 禁密码
+5. `bash setup/05-tls.sh` — certbot 签证书并自动改写 Nginx 配置
+6. `cp .env.example .env` 填密码，`docker compose up -d`
 
 Halo 首次启动会进安装向导，数据库填 `halodb:5432/halo`，用户 `halo`，密码就是 `.env` 里那个值。装完之后配置会写进 `./data/halo2/application.yaml`，之后改 `.env` 不会影响已有数据库。
 
